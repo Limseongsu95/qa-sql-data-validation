@@ -1,0 +1,52 @@
+name: SQL Data Quality (DQ) Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  dq-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run pytest verification suite
+        env:
+          PYTHONPATH: .
+        run: |
+          pytest -v
+
+      - name: Seed database & inject 6 defect scenarios
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m database.seed_data
+
+      - name: Run SQL Data Quality Engine & generate report
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m validators.engine
+
+      - name: Upload DQ report & database artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dq-audit-artifacts
+          path: |
+            reports/dq_report.json
+            data/ecommerce_dq.db
