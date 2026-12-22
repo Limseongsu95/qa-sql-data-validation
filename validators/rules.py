@@ -46,6 +46,7 @@ DQ_RULES: List[DQRule] = [
                     SUM(quantity * unit_price) AS calculated_total
                 FROM order_items
                 GROUP BY order_id
+                HAVING MIN(quantity) > 0
             )
             SELECT
                 o.order_id,
